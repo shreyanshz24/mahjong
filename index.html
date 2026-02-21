@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🀄 Mahjong</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --felt:#0f4d23;--felt-l:#1a6b35;--felt-d:#082b14;
+  --gold:#c9a030;--gold-l:#f0c050;--gold-d:#8a6a10;
+  --ivory:#f5e8c8;--ivory-d:#d4c098;--tile-b:#9a7220;
+  --man:#c0341a;--pin:#1a5aab;--sou:#1c8c3a;
+  --honor:#7b3fb8;--haku:#666;--hatsu:#1c8c3a;--chun:#c0341a;
+  --dark:#080e07;--sh:rgba(0,0,0,0.6);
+  --tab-h:44px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--dark);color:#e8d8a0;font-family:'Lora',Georgia,serif;display:flex;flex-direction:column;}
+
+/* TABS */
+.tabs{display:flex;align-items:center;background:linear-gradient(180deg,#0a0a08,#111309);border-bottom:2px solid var(--gold-d);height:var(--tab-h);flex-shrink:0;padding:0 10px;gap:2px;z-index:50;}
+.tabs-logo{font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:clamp(12px,3vw,17px);margin-right:10px;letter-spacing:1px;text-shadow:0 0 20px rgba(201,160,48,.5);white-space:nowrap;}
+.tab-btn{background:none;border:none;color:#7a8a6a;font-family:'Cinzel',serif;font-size:clamp(10px,2.5vw,12px);letter-spacing:.5px;padding:0 clamp(8px,2vw,18px);height:100%;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;text-transform:uppercase;white-space:nowrap;}
+.tab-btn:hover{color:#bbb;}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);background:rgba(201,160,48,.06);}
+
+/* CONTENT AREAS */
+.tab-content{display:none;flex:1;overflow:hidden;}
+.tab-content.active{display:flex;flex-direction:column;}
+
+/* TUTORIAL */
+#tab-tutorial{flex-direction:row;}
+.tut-sidebar{width:clamp(105px,22vw,190px);background:rgba(0,0,0,.5);border-right:1px solid rgba(201,160,48,.2);overflow-y:auto;flex-shrink:0;padding:6px 0;}
+.tut-sidebar::-webkit-scrollbar{width:3px;}
+.tut-sidebar::-webkit-scrollbar-thumb{background:var(--gold-d);}
+.lesson-item{padding:9px 10px;cursor:pointer;font-family:'Cinzel',serif;font-size:clamp(8px,1.7vw,10px);letter-spacing:.3px;color:#5a7a4a;border-left:3px solid transparent;transition:all .15s;line-height:1.4;}
+.lesson-item:hover{color:#9aba8a;background:rgba(255,255,255,.03);}
+.lesson-item.active{color:var(--gold);border-left-color:var(--gold);background:rgba(201,160,48,.08);}
+.lesson-item.done::after{content:' ✓';color:#4a8a3a;}
+.lesson-cat{padding:7px 10px 3px;font-size:8px;color:#3a5a3a;text-transform:uppercase;letter-spacing:1px;font-family:'Cinzel',serif;}
+
+.tut-main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.tut-main::-webkit-scrollbar{width:4px;}
+.tut-main::-webkit-scrollbar-thumb{background:var(--gold-d);}
+
+.lesson-view{flex:1;display:none;flex-direction:column;padding:clamp(10px,2vw,18px);gap:10px;}
+.lesson-view.active{display:flex;}
+
+.lesson-header{display:flex;align-items:flex-start;gap:10px;}
+.lesson-icon{font-size:clamp(20px,4vw,30px);flex-shrink:0;}
+.lesson-title{font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:clamp(13px,2.5vw,19px);text-shadow:0 0 15px rgba(201,160,48,.3);}
+.lesson-sub{color:#6a8a5a;font-size:clamp(10px,1.8vw,12px);margin-top:2px;font-style:italic;}
+
+.lesson-body{color:#8a9a7a;font-size:clamp(11px,2vw,13px);line-height:1.7;}
+.lesson-body strong{color:#c8d8b0;}
+.lesson-body em{color:var(--gold);}
+
+.tut-arena{background:radial-gradient(ellipse at 50% 50%,var(--felt-l),var(--felt),var(--felt-d));border:1px solid rgba(201,160,48,.3);border-radius:10px;padding:clamp(8px,2vw,14px);display:flex;flex-direction:column;gap:7px;flex-shrink:0;}
+.tut-arena-label{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-d);letter-spacing:1px;text-transform:uppercase;}
+.tut-prompt{background:rgba(0,0,0,.4);border:1px solid rgba(201,160,48,.25);border-radius:8px;padding:9px 13px;font-size:clamp(11px,1.9vw,13px);color:#9aba7a;line-height:1.6;}
+.tut-prompt.success{border-color:#4a9a4a;color:#8ada8a;background:rgba(0,100,0,.2);}
+.tut-prompt.hint{border-color:rgba(201,160,48,.5);color:#c8d888;background:rgba(201,160,48,.06);}
+
+.tut-hand{display:flex;flex-wrap:wrap;gap:clamp(2px,1vw,4px);justify-content:center;align-items:flex-end;min-height:55px;padding:3px 0;}
+.tut-discard-area{display:flex;flex-wrap:wrap;gap:3px;min-height:32px;padding:4px;background:rgba(0,0,0,.2);border-radius:5px;}
+.tut-label-sm{font-size:9px;color:#3a5a3a;font-family:'Cinzel',serif;letter-spacing:.5px;}
+
+.tut-btn-row{display:flex;gap:5px;flex-wrap:wrap;}
+.tut-btn{padding:6px 13px;border:none;border-radius:7px;font-family:'Cinzel',serif;font-size:clamp(10px,1.9vw,11px);font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase;transition:all .15s;}
+.tut-btn:hover:not(:disabled){filter:brightness(1.2);transform:translateY(-1px);}
+.tut-btn.gold{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#080e07;}
+.tut-btn.blue{background:linear-gradient(135deg,#1a4a8b,#2a6acd);color:#fff;}
+.tut-btn.purple{background:linear-gradient(135deg,#6a2a9a,#9a4adf);color:#fff;}
+.tut-btn.green{background:linear-gradient(135deg,#005a20,#00a840);color:#fff;}
+.tut-btn.red{background:linear-gradient(135deg,#8a0000,#cc2020);color:#fff;}
+.tut-btn.gray{background:rgba(255,255,255,.1);color:#888;border:1px solid #333;}
+
+.tut-progress{display:flex;gap:4px;flex-wrap:wrap;}
+.tut-step-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.1);transition:background .3s;}
+.tut-step-dot.done{background:var(--gold-d);}
+.tut-step-dot.active{background:var(--gold);box-shadow:0 0 5px rgba(201,160,48,.5);}
+
+.tut-meld-row{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;}
+.tut-meld{display:flex;gap:2px;background:rgba(0,0,0,.3);border-radius:5px;padding:3px;}
+
+/* Tile sizes in tutorial */
+.tut-arena .tile{width:clamp(28px,5.5vw,40px);height:clamp(37px,7.5vw,54px);}
+.tut-arena .tile .tn{font-size:clamp(11px,2.2vw,15px);}
+.tut-arena .tile .ts{font-size:clamp(6px,1.1vw,8px);}
+
+/* GAME */
+#tab-game{overflow:hidden;}
+.game-wrapper{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+.settings-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:5px 10px;background:rgba(0,0,0,.4);border-bottom:1px solid rgba(201,160,48,.2);flex-shrink:0;}
+.settings-bar label{color:#8a9a7a;font-size:11px;font-family:'Cinzel',serif;letter-spacing:.5px;}
+.settings-bar select{background:rgba(0,0,0,.5);color:var(--gold);border:1px solid var(--gold-d);border-radius:5px;padding:3px 7px;font-size:11px;font-family:'Cinzel',serif;cursor:pointer;}
+#score-bar{color:#5a7a4a;font-size:10px;font-family:'Cinzel',serif;letter-spacing:.3px;margin-left:auto;white-space:nowrap;}
+.btn-new-game{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#080e07;border:none;border-radius:6px;padding:5px 13px;font-family:'Cinzel',serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;box-shadow:0 2px 8px rgba(201,160,48,.3);transition:all .15s;white-space:nowrap;}
+.btn-new-game:hover{filter:brightness(1.15);transform:translateY(-1px);}
+
+.board{flex:1;position:relative;background:radial-gradient(ellipse at 50% 50%,var(--felt-l),var(--felt),var(--felt-d));display:grid;
+  grid-template-areas:". north ." "west center east" ". player .";
+  grid-template-columns:clamp(70px,15vw,155px) 1fr clamp(70px,15vw,155px);
+  grid-template-rows:clamp(75px,17vh,145px) 1fr clamp(95px,22vh,195px);
+  gap:0;padding:4px;overflow:hidden;}
+.board::before{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='1' height='1' fill='%23000' fill-opacity='.04'/%3E%3C/svg%3E");pointer-events:none;}
+.board>*{position:relative;z-index:1;}
+
+.pa{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.pa.north{grid-area:north;justify-content:flex-end;padding-bottom:3px;}
+.pa.player{grid-area:player;justify-content:flex-start;padding-top:3px;}
+.pa.west{grid-area:west;justify-content:center;}
+.pa.east{grid-area:east;justify-content:center;}
+.pa.active-turn::before{content:'';position:absolute;inset:-3px;border:2px solid rgba(255,215,0,.5);border-radius:10px;pointer-events:none;animation:activeGlow 1.5s ease-in-out infinite;}
+@keyframes activeGlow{0%,100%{box-shadow:0 0 8px rgba(255,215,0,.15);}50%{box-shadow:0 0 20px rgba(255,215,0,.3);}}
+.player-label{font-family:'Cinzel',serif;font-size:clamp(7px,1.4vw,10px);letter-spacing:.5px;color:#5a7a4a;text-transform:uppercase;white-space:nowrap;}
+.wind-badge{display:inline-block;background:var(--gold-d);color:#000;border-radius:3px;padding:0 3px;font-weight:700;font-size:9px;margin-right:2px;}
+
+/* TILES */
+.tile{
+  width:clamp(20px,4.2vw,38px);
+  height:clamp(27px,5.7vw,51px);
+  background:linear-gradient(145deg,#fdf5dc,var(--ivory),var(--ivory-d));
+  border:clamp(1px,0.25vw,2px) solid var(--tile-b);
+  border-radius:clamp(3px,0.7vw,6px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:700;cursor:default;
+  box-shadow:1px 2px 4px var(--sh),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .12s,box-shadow .12s;
+  flex-shrink:0;user-select:none;
+}
+.tile .tn{font-size:clamp(8px,1.9vw,14px);line-height:1;}
+.tile .ts{font-size:clamp(5px,1vw,7px);opacity:.75;margin-top:1px;}
+.tile.man{color:var(--man);}.tile.pin{color:var(--pin);}.tile.sou{color:var(--sou);}
+.tile.honor{color:var(--honor);}.tile.haku{color:var(--haku);}.tile.hatsu{color:var(--hatsu);}.tile.chun{color:var(--chun);}
+.tile.back{background:repeating-linear-gradient(135deg,#0d3d1e 0,#0d3d1e 3px,#0f4d23 3px,#0f4d23 6px);border-color:#0a2a12;box-shadow:1px 1px 3px rgba(0,0,0,.6);}
+.tile.back::after{content:'🀫';font-size:clamp(9px,1.8vw,16px);color:rgba(0,0,0,.2);}
+.tile.back .tn,.tile.back .ts{display:none;}
+.tile.clickable{cursor:pointer;}
+.tile.clickable:hover{transform:translateY(-6px);box-shadow:1px 7px 10px rgba(0,0,0,.5);}
+.tile.selected{transform:translateY(-10px)!important;box-shadow:0 0 0 2px var(--gold),1px 11px 13px rgba(0,0,0,.5)!important;}
+.tile.just-drawn{border-color:var(--gold);box-shadow:0 0 6px rgba(201,160,48,.5),1px 2px 4px rgba(0,0,0,.45);}
+.tile.tut-highlight{border-color:var(--gold);animation:highlightPulse 1s ease-in-out infinite;}
+@keyframes highlightPulse{0%,100%{box-shadow:0 0 5px rgba(201,160,48,.4);}50%{box-shadow:0 0 14px rgba(201,160,48,.8);}}
+
+.hand-h{display:flex;gap:clamp(1px,0.4vw,2px);flex-wrap:nowrap;align-items:flex-end;}
+.hand-v{display:flex;flex-direction:column;gap:1px;}
+.hand-v .tile{width:clamp(16px,3.2vw,28px);height:clamp(21px,4.3vw,37px);}
+.hand-v .tile .tn{font-size:clamp(6px,1.3vw,11px);}
+.hand-v .tile .ts{font-size:clamp(4px,0.8vw,6px);}
+.pa.north .tile{width:clamp(16px,3.2vw,28px);height:clamp(21px,4.3vw,37px);}
+.pa.north .tile .tn{font-size:clamp(6px,1.3vw,11px);}
+.pa.north .tile .ts{font-size:clamp(4px,0.8vw,6px);}
+
+.melds-h{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:2px;}
+.melds-v{display:flex;flex-direction:column;gap:2px;}
+.meld{display:flex;gap:1px;}
+.meld .tile{width:clamp(12px,2.5vw,21px);height:clamp(16px,3.4vw,28px);border-radius:3px;border-width:1px;}
+.meld .tile .tn{font-size:clamp(5px,1.1vw,9px);}
+.meld .tile .ts{font-size:clamp(3px,0.7vw,5px);}
+.melds-v .meld{flex-direction:column;}
+
+.center{grid-area:center;display:grid;grid-template-areas:". nd ." "wd info ed" ". sd .";grid-template-columns:1fr clamp(80px,14vw,130px) 1fr;grid-template-rows:1fr clamp(74px,13vh,105px) 1fr;gap:3px;padding:3px;}
+.discard-zone{display:flex;flex-wrap:wrap;gap:1px;align-content:flex-start;overflow:hidden;}
+.dz-n{grid-area:nd;align-content:flex-end;justify-content:center;}
+.dz-s{grid-area:sd;align-content:flex-start;justify-content:center;}
+.dz-w{grid-area:wd;flex-direction:column;flex-wrap:nowrap;align-content:flex-start;overflow:hidden;justify-content:center;}
+.dz-e{grid-area:ed;flex-direction:column;flex-wrap:nowrap;align-content:flex-end;overflow:hidden;}
+.discard-zone .tile{width:clamp(10px,2.2vw,20px);height:clamp(14px,3vw,27px);border-radius:2px;border-width:1px;cursor:default;}
+.discard-zone .tile .tn{font-size:clamp(4px,0.9vw,8px);}
+.discard-zone .tile .ts{font-size:clamp(3px,0.6vw,5px);}
+
+.info-panel{grid-area:info;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(0,0,0,.35);border-radius:9px;border:1px solid rgba(201,160,48,.25);padding:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+.round-wind-char{font-size:clamp(20px,4.5vw,32px);color:var(--gold);text-shadow:0 0 20px rgba(201,160,48,.5);font-family:'Cinzel Decorative',serif;line-height:1;}
+.wall-count{font-size:clamp(7px,1.4vw,10px);color:#6a8a5a;font-family:'Cinzel',serif;letter-spacing:.5px;}
+.score-mini{font-size:clamp(7px,1.3vw,9px);color:#4a6a3a;font-family:'Cinzel',serif;text-align:center;line-height:1.5;}
+
+.pa.player{padding:3px 6px;}
+.player-hand-wrap{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;}
+.player-info-row{display:flex;align-items:center;gap:8px;}
+
+.action-bar{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;}
+.btn{padding:clamp(4px,1.1vw,7px) clamp(7px,1.8vw,13px);border:none;border-radius:6px;font-family:'Cinzel',serif;font-size:clamp(8px,1.7vw,10px);letter-spacing:.3px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;display:none;white-space:nowrap;}
+.btn:hover:not(:disabled){filter:brightness(1.2);transform:translateY(-1px);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+.btn-discard{background:linear-gradient(135deg,#8a6a10,var(--gold));color:#080e07;}
+.btn-chi{background:linear-gradient(135deg,#1a4a8b,#2a6acd);color:#fff;}
+.btn-pon{background:linear-gradient(135deg,#6a2a9a,#9a4adf);color:#fff;}
+.btn-kan{background:linear-gradient(135deg,#8a4000,#cc6000);color:#fff;}
+.btn-ron{background:linear-gradient(135deg,#8a0000,#cc0000);color:#fff;animation:pulsebtn .9s ease-in-out infinite;}
+.btn-tsumo{background:linear-gradient(135deg,#005a20,#00a840);color:#fff;animation:pulsebtn-g .9s ease-in-out infinite;}
+.btn-pass{background:rgba(255,255,255,.1);color:#888;border:1px solid #333;}
+@keyframes pulsebtn{0%,100%{box-shadow:0 0 0 0 rgba(255,100,100,.4);}50%{box-shadow:0 0 0 5px rgba(255,100,100,0);}}
+@keyframes pulsebtn-g{0%,100%{box-shadow:0 0 0 0 rgba(0,200,80,.4);}50%{box-shadow:0 0 0 5px rgba(0,200,80,0);}}
+
+.game-log{height:clamp(38px,7vh,50px);overflow-y:auto;scrollbar-width:thin;background:rgba(0,0,0,.4);border-top:1px solid rgba(201,160,48,.1);padding:4px 10px;font-size:clamp(8px,1.5vw,10px);font-family:'Cinzel',serif;flex-shrink:0;}
+.game-log::-webkit-scrollbar{width:3px;}
+.game-log::-webkit-scrollbar-thumb{background:var(--gold-d);}
+.log-entry{padding:1px 0;color:#4a6a3a;}
+.log-action{color:#7a9a6a;}.log-win{color:var(--gold);font-weight:bold;}.log-you{color:#8abf6a;}
+
+.overlay{position:fixed;inset:0;background:rgba(4,10,4,.88);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);}
+.overlay.show{display:flex;}
+.result-panel{background:linear-gradient(145deg,#0a180a,#0d2010);border:2px solid var(--gold-d);border-radius:16px;padding:clamp(18px,4vw,38px) clamp(18px,5vw,48px);text-align:center;max-width:480px;width:90%;box-shadow:0 30px 80px rgba(0,0,0,.8);}
+.result-panel h2{font-family:'Cinzel Decorative',serif;font-size:clamp(1.1em,4vw,1.9em);color:var(--gold);margin-bottom:8px;text-shadow:0 0 30px rgba(201,160,48,.5);}
+.result-panel p{color:#8a9a7a;margin-bottom:12px;line-height:1.7;font-size:clamp(11px,2vw,14px);}
+.winning-hand-row{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:10px 0;}
+.winning-hand-row .tile{width:clamp(22px,4.5vw,34px);height:clamp(29px,6vw,46px);}
+.winning-hand-row .tile .tn{font-size:clamp(8px,1.7vw,12px);}
+.winning-hand-row .tile .ts{font-size:clamp(4px,0.8vw,6px);}
+.hand-divider{color:var(--gold-d);font-size:14px;line-height:46px;padding:0 1px;}
+
+.chi-picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:90;}
+.chi-picker-overlay.show{display:flex;}
+.chi-picker{background:linear-gradient(145deg,#0a180a,#0d2010);border:2px solid var(--gold-d);border-radius:13px;padding:clamp(14px,3vw,22px) clamp(14px,4vw,28px);text-align:center;max-width:92vw;}
+.chi-picker h3{font-family:'Cinzel',serif;color:var(--gold);margin-bottom:12px;font-size:clamp(11px,2vw,13px);letter-spacing:1px;}
+.chi-options{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.chi-option{display:flex;gap:2px;cursor:pointer;padding:5px;border-radius:7px;border:2px solid transparent;transition:all .15s;}
+.chi-option:hover{border-color:var(--gold);background:rgba(201,160,48,.1);}
+.chi-option .tile{width:clamp(24px,4.5vw,32px);height:clamp(32px,6vw,42px);}
+
+.start-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10;background:rgba(8,14,7,.3);backdrop-filter:blur(2px);}
+.start-screen h2{font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:clamp(1.2em,4vw,2em);text-shadow:0 0 30px rgba(201,160,48,.4);text-align:center;padding:0 20px;}
+.start-screen p{color:#6a8a5a;font-size:clamp(11px,2vw,13px);}
+
+@media(max-width:480px){
+  .tut-sidebar{width:clamp(88px,26vw,120px);}
+  .lesson-item{padding:8px 7px;font-size:8.5px;}
+  .board{
+    grid-template-columns:clamp(58px,17vw,85px) 1fr clamp(58px,17vw,85px);
+    grid-template-rows:clamp(60px,15vh,95px) 1fr clamp(85px,21vh,130px);
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <span class="tabs-logo">🀄 MAHJONG</span>
+  <button class="tab-btn active" onclick="switchTab('tutorial')">📖 Learn</button>
+  <button class="tab-btn"        onclick="switchTab('game')">🎮 Play</button>
+</div>
+
+<!-- TUTORIAL -->
+<div id="tab-tutorial" class="tab-content active">
+  <div class="tut-sidebar">
+    <div class="lesson-cat">Basics</div>
+    <div class="lesson-item active" onclick="showLesson(0)">1. What is Mahjong?</div>
+    <div class="lesson-item" onclick="showLesson(1)">2. The Tiles</div>
+    <div class="lesson-item" onclick="showLesson(2)">3. Reading Your Hand</div>
+    <div class="lesson-cat">Melds</div>
+    <div class="lesson-item" onclick="showLesson(3)">4. Chi — Sequence</div>
+    <div class="lesson-item" onclick="showLesson(4)">5. Pon — Triplet</div>
+    <div class="lesson-item" onclick="showLesson(5)">6. Kan — Quad</div>
+    <div class="lesson-cat">Winning</div>
+    <div class="lesson-item" onclick="showLesson(6)">7. Complete Hand</div>
+    <div class="lesson-item" onclick="showLesson(7)">8. Ron &amp; Tsumo</div>
+    <div class="lesson-item" onclick="showLesson(8)">9. Seven Pairs</div>
+    <div class="lesson-cat">Strategy</div>
+    <div class="lesson-item" onclick="showLesson(9)">10. What to Discard</div>
+    <div class="lesson-item" onclick="showLesson(10)">11. Safe vs Dangerous</div>
+    <div class="lesson-item" onclick="showLesson(11)">12. Tenpai &amp; Waiting</div>
+  </div>
+  <div class="tut-main" id="tut-main"></div>
+</div>
+
+<!-- GAME -->
+<div id="tab-game" class="tab-content">
+<div class="game-wrapper">
+  <div class="settings-bar">
+    <label>Difficulty</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="expert">Expert</option>
+    </select>
+    <button class="btn-new-game" onclick="startGame()">⚔ New Game</button>
+    <div id="score-bar">Start a game!</div>
+  </div>
+  <div class="board" id="board">
+    <div class="start-screen" id="start-screen">
+      <h2>Ready to Play?</h2>
+      <p>Pick difficulty &amp; press New Game</p>
+    </div>
+    <div class="pa north" id="pa-north">
+      <div class="hand-h" id="hand-north"></div>
+      <div class="melds-h" id="melds-north"></div>
+      <div class="player-label"><span class="wind-badge" id="wb-north">北</span>North</div>
+    </div>
+    <div class="pa west" id="pa-west">
+      <div class="player-label" style="writing-mode:vertical-rl;margin-bottom:4px;"><span class="wind-badge" id="wb-west">西</span>West</div>
+      <div class="hand-v" id="hand-west"></div>
+      <div class="melds-v" id="melds-west"></div>
+    </div>
+    <div class="center">
+      <div class="discard-zone dz-n" id="dz-north"></div>
+      <div class="info-panel">
+        <div class="round-wind-char" id="round-wind-display">東</div>
+        <div class="wall-count" id="wall-count">Wall: —</div>
+        <div class="score-mini" id="score-mini"></div>
+      </div>
+      <div class="discard-zone dz-e" id="dz-east"></div>
+      <div class="discard-zone dz-w" id="dz-west"></div>
+      <div class="discard-zone dz-s" id="dz-south"></div>
+    </div>
+    <div class="pa east" id="pa-east">
+      <div class="player-label" style="writing-mode:vertical-rl;margin-bottom:4px;"><span class="wind-badge" id="wb-east">東</span>East</div>
+      <div class="hand-v" id="hand-east"></div>
+      <div class="melds-v" id="melds-east"></div>
+    </div>
+    <div class="pa player" id="pa-player">
+      <div class="player-info-row">
+        <div class="player-label"><span class="wind-badge" id="wb-south">南</span>YOU</div>
+      </div>
+      <div class="player-hand-wrap">
+        <div class="hand-h" id="hand-player"></div>
+        <div class="melds-h" id="melds-player" style="justify-content:flex-start;"></div>
+        <div class="action-bar" id="action-bar">
+          <button class="btn btn-tsumo" id="btn-tsumo" onclick="declareTsumo()">Tsumo!</button>
+          <button class="btn btn-ron"   id="btn-ron"   onclick="declareRon()">Ron!</button>
+          <button class="btn btn-pon"   id="btn-pon"   onclick="declarePon()">Pon 碰</button>
+          <button class="btn btn-chi"   id="btn-chi"   onclick="openChiPicker()">Chi 吃</button>
+          <button class="btn btn-kan"   id="btn-kan"   onclick="declareKan()">Kan 槓</button>
+          <button class="btn btn-discard" id="btn-discard" onclick="discardSelected()">Discard ▼</button>
+          <button class="btn btn-pass"  id="btn-pass"  onclick="passClaim()">Pass</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="game-log" id="game-log">
+    <div class="log-entry">Welcome! Select difficulty and press New Game.</div>
+  </div>
+</div>
+</div>
+
+<div class="chi-picker-overlay" id="chi-picker-overlay">
+  <div class="chi-picker">
+    <h3>Choose Chi Sequence</h3>
+    <div class="chi-options" id="chi-options"></div>
+    <div style="margin-top:10px;"><button class="btn btn-pass" style="display:inline-block;" onclick="closeChiPicker()">Cancel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="result-overlay">
+  <div class="result-panel">
+    <h2 id="result-title">—</h2>
+    <p id="result-desc"></p>
+    <div class="winning-hand-row" id="winning-hand-row"></div>
+    <button class="btn-new-game" style="margin-top:8px;font-size:12px;padding:8px 22px;" onclick="startGame()">⚔ Play Again</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// TILE SYSTEM
+// ============================================================
+const T={
+  label:t=>{if(t<=29)return String(t%10);return{31:'東',32:'南',33:'西',34:'北',41:'白',42:'發',43:'中'}[t]||'?';},
+  sub:t=>t<=9?'萬':t<=19?'筒':t<=29?'索':'',
+  cls:t=>{if(t<=9)return'man';if(t<=19)return'pin';if(t<=29)return'sou';if(t===41)return'haku';if(t===42)return'hatsu';if(t===43)return'chun';return'honor';},
+  isNum:t=>t<=29,suit:t=>t<=9?0:t<=19?1:t<=29?2:3,
+  str:t=>`[${T.label(t)}${T.sub(t)}]`,
+};
+const WIND_CHARS={31:'東',32:'南',33:'西',34:'北'};
+const PLAYER_NAMES=['CPU East','YOU','CPU West','CPU North'];
+const PLAYER_POS=['east','player','west','north'];
+
+function createDeck(){const d=[];for(let n=1;n<=9;n++)for(let c=0;c<4;c++)d.push(n);for(let n=11;n<=19;n++)for(let c=0;c<4;c++)d.push(n);for(let n=21;n<=29;n++)for(let c=0;c<4;c++)d.push(n);for(let n=31;n<=34;n++)for(let c=0;c<4;c++)d.push(n);for(let n=41;n<=43;n++)for(let c=0;c<4;c++)d.push(n);return d;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function validSeq(a,b,c){if(a>=31||b>=31||c>=31)return false;if(b!==a+1||c!==a+2)return false;return T.suit(a)===T.suit(b)&&T.suit(b)===T.suit(c);}
+function canMelds(tiles){if(tiles.length===0)return true;const s=[...tiles].sort((a,b)=>a-b);const t=s[0],rest=s.slice(1);let r=[...rest];const i1=r.indexOf(t);if(i1!==-1){r.splice(i1,1);const i2=r.indexOf(t);if(i2!==-1){const r2=[...r];r2.splice(i2,1);if(canMelds(r2))return true;}}if(T.isNum(t)){const t1=t+1,t2=t+2;if(validSeq(t,t1,t2)){const r2=[...rest];const j1=r2.indexOf(t1);if(j1!==-1){r2.splice(j1,1);const j2=r2.indexOf(t2);if(j2!==-1){r2.splice(j2,1);if(canMelds(r2))return true;}}}}return false;}
+function isSevenPairs(tiles){if(tiles.length!==14)return false;const s=[...tiles].sort((a,b)=>a-b);for(let i=0;i<14;i+=2)if(s[i]!==s[i+1])return false;const pairs=new Set();for(let i=0;i<14;i+=2){if(pairs.has(s[i]))return false;pairs.add(s[i]);}return true;}
+function checkWin(closed,openCount){const expected=(4-openCount)*3+2;if(closed.length!==expected)return false;if(openCount===0&&closed.length===14&&isSevenPairs(closed))return true;const s=[...closed].sort((a,b)=>a-b);const seen=new Set();for(let i=0;i<s.length-1;i++){if(seen.has(s[i]))continue;if(s[i]===s[i+1]){seen.add(s[i]);const rest=[...s];rest.splice(i,2);if(canMelds(rest))return true;}}return false;}
+function canWinWith(hand,tile,openCount){return checkWin([...hand,tile],openCount);}
+
+const ALL_TILES=[...[...Array(9)].map((_,i)=>i+1),...[...Array(9)].map((_,i)=>i+11),...[...Array(9)].map((_,i)=>i+21),31,32,33,34,41,42,43];
+function calcShanten(hand,openCount){if(hand.length!==(4-openCount)*3+1)return 8;for(const t of ALL_TILES){if(canWinWith(hand,t,openCount))return 0;}let best=8;if(openCount===0){const s=[...hand].sort((a,b)=>a-b);let pairs=0;for(let i=0;i<s.length-1;i++){if(s[i]===s[i+1]){pairs++;i++;}}best=Math.min(best,6-pairs);}const sorted=[...hand].sort((a,b)=>a-b);const seenP=new Set();for(let pi=0;pi<sorted.length-1;pi++){if(seenP.has(sorted[pi]))continue;if(sorted[pi]===sorted[pi+1]){seenP.add(sorted[pi]);const rest=[...sorted];rest.splice(pi,2);const sh=meldShanten(rest,4-openCount);best=Math.min(best,sh);}}best=Math.min(best,meldShanten([...sorted],4-openCount));return Math.max(0,best);}
+function meldShanten(tiles,meldsNeeded){const r=[...tiles].sort((a,b)=>a-b);let complete=0,partial=0;let i=0;while(i<r.length-2){if(r[i]===r[i+1]&&r[i+1]===r[i+2]){complete++;r.splice(i,3);}else i++;}i=0;while(i<r.length){const t=r[i];if(T.isNum(t)&&validSeq(t,t+1,t+2)){const j=r.indexOf(t+1,i+1),k=r.indexOf(t+2,j+1);if(j!==-1&&k!==-1){complete++;r.splice(k,1);r.splice(j,1);r.splice(i,1);continue;}}i++;}i=0;while(i<r.length-1){if(r[i]===r[i+1]){partial++;r.splice(i,2);}else i++;}i=0;while(i<r.length){const t=r[i];if(T.isNum(t)){if(r.indexOf(t+1,i+1)!==-1||r.indexOf(t+2,i+1)!==-1){partial++;r.splice(i,1);continue;}}i++;}const c=Math.min(complete,meldsNeeded);const p=Math.min(partial,meldsNeeded-c);return meldsNeeded-c-p;}
+function getChiCombos(hand,tile){if(!T.isNum(tile))return[];const combos=[],suit=T.suit(tile),num=tile%10;const hasInHand=t=>T.suit(t)===suit&&hand.includes(t);if(num>=3){const a=tile-2,b=tile-1;if(hasInHand(a)&&hasInHand(b))combos.push([a,b,tile]);}if(num>=2&&num<=8){const a=tile-1,c=tile+1;if(hasInHand(a)&&hasInHand(c))combos.push([a,tile,c]);}if(num<=7){const b=tile+1,c=tile+2;if(hasInHand(b)&&hasInHand(c))combos.push([tile,b,c]);}return combos;}
+
+function aiDiscard(p,diff){const hand=G.hands[p],melds=G.melds[p];if(diff==='easy'){if(Math.random()<0.5)return hand[Math.floor(Math.random()*hand.length)];return bestDiscard(hand,melds,0.6);}if(diff==='medium')return bestDiscard(hand,melds,0.15);return bestDiscard(hand,melds,0);}
+function bestDiscard(hand,melds,errRate){if(Math.random()<errRate)return hand[Math.floor(Math.random()*hand.length)];let best=null,bestSh=999;const seen=new Set();for(let i=0;i<hand.length;i++){const t=hand[i];if(seen.has(t))continue;seen.add(t);const test=hand.filter((_,j)=>j!==i);const sh=calcShanten(test,melds.length);if(sh<bestSh||(sh===bestSh&&!T.isNum(t))){bestSh=sh;best=t;}}return best||hand[0];}
+function aiWantsClaim(p,tile,type,diff){if(type==='ron')return true;const hand=G.hands[p],melds=G.melds[p];const curSh=calcShanten(hand,melds.length);if(type==='pon'){if(diff==='easy')return Math.random()<0.3;if(diff==='medium')return curSh>=2&&Math.random()<0.7;return curSh>=1;}if(type==='chi'){if(diff==='easy')return Math.random()<0.2;if(diff==='medium')return curSh>=2&&Math.random()<0.6;return curSh>=1&&Math.random()<0.85;}return false;}
+
+let G=null,selectedIdx=null,aiTimers=[],diff='medium';
+function clearTimers(){aiTimers.forEach(clearTimeout);aiTimers=[];}
+function addTimer(fn,ms){const t=setTimeout(fn,ms);aiTimers.push(t);return t;}
+
+function initGame(){clearTimers();const deck=shuffle(createDeck());G={deck,hands:[[],[],[],[]],melds:[[],[],[],[]],discards:[[],[],[],[]],cur:0,phase:'idle',drawnTile:null,lastDiscard:null,lastFrom:null,pendingClaim:null,chiCombos:[],roundWind:31,scores:[0,0,0,0],gameOver:false};}
+
+function startGame(){diff=document.getElementById('difficulty').value;document.getElementById('start-screen').style.display='none';hideOverlay();closeChiPicker();initGame();selectedIdx=null;hideAllBtns();addLog('🀄 New game! You are South 南. East goes first.','action');updateScoreBar();for(let i=0;i<13;i++)for(let p=0;p<4;p++)G.hands[p].push(G.deck.pop());renderAll();addTimer(()=>gameLoop(),600);}
+
+function gameLoop(){if(!G||G.gameOver)return;if(G.deck.length===0){endGame('draw',-1);return;}const p=G.cur;G.phase='draw';const tile=G.deck.pop();G.drawnTile=tile;G.hands[p].push(tile);addLog(`${PLAYER_NAMES[p]} draws. Wall: ${G.deck.length}`,'');renderAll();if(p===1){G.phase='discard';highlightPlayer(1);if(checkWin(G.hands[1],G.melds[1].length))showBtn('btn-tsumo',true);const kanT=findKanTile(G.hands[1]);if(kanT!==null)showBtn('btn-kan',true);showBtn('btn-discard',true);addLog('Your turn — click a tile, then Discard. Double-tap to discard immediately.','you');}else{highlightPlayer(p);addTimer(()=>aiTurn(p),700+Math.random()*600);}}
+
+function aiTurn(p){if(!G||G.gameOver||G.cur!==p)return;G.phase='discard';if(checkWin(G.hands[p],G.melds[p].length)){endGame('tsumo',p);return;}const kanT=findKanTile(G.hands[p]);if(kanT!==null&&G.deck.length>0&&Math.random()<0.85){aiDoKan(p,kanT);return;}const t=aiDiscard(p,diff);doDiscard(p,t);}
+
+function doDiscard(p,tile,idx){const hand=G.hands[p];let i=idx!==undefined?idx:hand.lastIndexOf(tile);if(i===-1)i=hand.indexOf(tile);if(i===-1)return;hand.splice(i,1);G.discards[p].push(tile);G.lastDiscard=tile;G.lastFrom=p;G.drawnTile=null;G.phase='claim';addLog(`${PLAYER_NAMES[p]} discards ${T.str(tile)}`,'action');selectedIdx=null;hideAllBtns();renderAll();processClaimPhase(p,tile,[]);}
+
+function processClaimPhase(discardP,tile,skipList){if(!skipList.includes('ron')){for(let p=0;p<4;p++){if(p===discardP||p===1)continue;if(canWinWith(G.hands[p],tile,G.melds[p].length)&&aiWantsClaim(p,tile,'ron',diff)){addTimer(()=>{if(G.phase==='claim')endGame('ron',p);},400);return;}}if(discardP!==1&&canWinWith(G.hands[1],tile,G.melds[1].length)){G.pendingClaim={tile,from:discardP,nextSkip:['ron']};showBtn('btn-ron',true);showBtn('btn-pass',true);addLog(`${T.str(tile)} — you can Ron!`,'you');return;}}if(!skipList.includes('pon')){for(let p=0;p<4;p++){if(p===discardP||p===1)continue;if(G.hands[p].filter(t=>t===tile).length>=2&&aiWantsClaim(p,tile,'pon',diff)){addTimer(()=>{if(G.phase==='claim')aiDoPon(p,tile,discardP);},500);return;}}if(discardP!==1&&G.hands[1].filter(t=>t===tile).length>=2){const combos=getChiCombos(G.hands[1],tile);G.chiCombos=combos;const ns=['ron','pon'];if(combos.length>0&&nextP(discardP)===1)ns.push('chi');G.pendingClaim={tile,from:discardP,nextSkip:ns};showBtn('btn-pon',true);if(combos.length>0&&nextP(discardP)===1)showBtn('btn-chi',true);showBtn('btn-pass',true);addLog(`${T.str(tile)} — you can Pon!`,'you');return;}}if(!skipList.includes('chi')){const chiP=nextP(discardP);if(chiP!==discardP){if(chiP===1){const combos=getChiCombos(G.hands[1],tile);if(combos.length>0){G.pendingClaim={tile,from:discardP,nextSkip:['ron','pon','chi']};G.chiCombos=combos;showBtn('btn-chi',true);showBtn('btn-pass',true);addLog(`${T.str(tile)} — you can Chi!`,'you');return;}}else{const combos=getChiCombos(G.hands[chiP],tile);if(combos.length>0&&aiWantsClaim(chiP,tile,'chi',diff)){addTimer(()=>{if(G.phase==='claim')aiDoChi(chiP,combos[0],tile,discardP);},500);return;}}}}advanceTurn(discardP);}
+
+function passClaim(){const pc=G.pendingClaim;hideAllBtns();G.pendingClaim=null;G.chiCombos=[];addLog('You passed.','');if(!pc){advanceTurn(G.lastFrom);return;}const skipped=pc.nextSkip||['ron','pon','chi'];processClaimPhaseAfterPass(pc.from,pc.tile,skipped);}
+function processClaimPhaseAfterPass(discardP,tile,skipList){if(!skipList.includes('pon')){for(let p=0;p<4;p++){if(p===discardP||p===1)continue;if(G.hands[p].filter(t=>t===tile).length>=2&&aiWantsClaim(p,tile,'pon',diff)){addTimer(()=>{if(G.phase==='claim')aiDoPon(p,tile,discardP);},500);return;}}}if(!skipList.includes('chi')){const chiP=nextP(discardP);if(chiP!==1&&chiP!==discardP){const combos=getChiCombos(G.hands[chiP],tile);if(combos.length>0&&aiWantsClaim(chiP,tile,'chi',diff)){addTimer(()=>{if(G.phase==='claim')aiDoChi(chiP,combos[0],tile,discardP);},500);return;}}}advanceTurn(discardP);}
+
+function advanceTurn(fromP){G.cur=nextP(fromP);G.phase='idle';G.pendingClaim=null;G.chiCombos=[];hideAllBtns();highlightPlayer(G.cur);renderAll();addTimer(()=>gameLoop(),300);}
+function nextP(p){return(p+1)%4;}
+
+function aiDoPon(p,tile,fromP){if(!G||G.phase!=='claim')return;const hand=G.hands[p];let rm=0;for(let i=hand.length-1;i>=0&&rm<2;i--){if(hand[i]===tile){hand.splice(i,1);rm++;}}G.melds[p].push([tile,tile,tile]);G.discards[fromP].pop();addLog(`${PLAYER_NAMES[p]} Pon! ${T.str(tile)}×3`,'action');G.cur=p;G.phase='discard';renderAll();addTimer(()=>aiTurn(p),700);}
+function aiDoChi(p,combo,tile,fromP){if(!G||G.phase!=='claim')return;const hand=G.hands[p];for(const t of combo){if(t===tile)continue;const i=hand.indexOf(t);if(i!==-1)hand.splice(i,1);}G.melds[p].push([...combo]);G.discards[fromP].pop();addLog(`${PLAYER_NAMES[p]} Chi! ${combo.map(T.str).join('')}`,'action');G.cur=p;G.phase='discard';renderAll();addTimer(()=>aiTurn(p),700);}
+function aiDoKan(p,tile){const hand=G.hands[p];for(let i=hand.length-1;i>=0;i--){if(hand[i]===tile)hand.splice(i,1);}G.melds[p].push([tile,tile,tile,tile]);const extra=G.deck.pop();hand.push(extra);G.drawnTile=extra;addLog(`${PLAYER_NAMES[p]} Closed Kan ${T.str(tile)}×4!`,'action');renderAll();addTimer(()=>aiTurn(p),700);}
+
+function discardSelected(){if(G.phase!=='discard'||G.cur!==1)return;if(selectedIdx===null){addLog('Select a tile first!','');return;}const tile=G.hands[1][selectedIdx];doDiscard(1,tile,selectedIdx);selectedIdx=null;}
+function selectTile(idx){if(G.phase!=='discard'||G.cur!==1)return;if(selectedIdx===idx){const tile=G.hands[1][idx];selectedIdx=null;doDiscard(1,tile,idx);return;}selectedIdx=idx;renderHand(1);showBtn('btn-discard',true);}
+function declareTsumo(){if(!G||!checkWin(G.hands[1],G.melds[1].length))return;endGame('tsumo',1);}
+function declareRon(){if(!G||!G.pendingClaim)return;endGame('ron',1);}
+function declarePon(){if(!G||!G.pendingClaim)return;const{tile,from}=G.pendingClaim;const hand=G.hands[1];let rm=0;for(let i=hand.length-1;i>=0&&rm<2;i--){if(hand[i]===tile){hand.splice(i,1);rm++;}}G.melds[1].push([tile,tile,tile]);G.discards[from].pop();G.pendingClaim=null;G.chiCombos=[];G.cur=1;G.phase='discard';hideAllBtns();showBtn('btn-discard',true);addLog(`You Pon! ${T.str(tile)}×3`,'you');renderAll();}
+function openChiPicker(){if(!G||!G.pendingClaim||G.chiCombos.length===0)return;if(G.chiCombos.length===1){doChiCombo(G.chiCombos[0]);return;}const el=document.getElementById('chi-options');el.innerHTML='';for(const combo of G.chiCombos){const opt=document.createElement('div');opt.className='chi-option';for(const t of combo){const te=makeTileEl(t,false,false);opt.appendChild(te);}opt.onclick=()=>{closeChiPicker();doChiCombo(combo);};el.appendChild(opt);}document.getElementById('chi-picker-overlay').classList.add('show');}
+function closeChiPicker(){document.getElementById('chi-picker-overlay').classList.remove('show');}
+function doChiCombo(combo){if(!G||!G.pendingClaim)return;const{tile,from}=G.pendingClaim;const hand=G.hands[1];for(const t of combo){if(t===tile)continue;const i=hand.indexOf(t);if(i!==-1)hand.splice(i,1);}G.melds[1].push([...combo]);G.discards[from].pop();G.pendingClaim=null;G.chiCombos=[];G.cur=1;G.phase='discard';hideAllBtns();showBtn('btn-discard',true);addLog(`You Chi! ${combo.map(T.str).join('')}`,'you');renderAll();}
+function declareKan(){if(G.cur!==1||G.phase!=='discard')return;const kanT=findKanTile(G.hands[1]);if(kanT===null||G.deck.length===0)return;const hand=G.hands[1];for(let i=hand.length-1;i>=0;i--){if(hand[i]===kanT)hand.splice(i,1);}G.melds[1].push([kanT,kanT,kanT,kanT]);const extra=G.deck.pop();hand.push(extra);G.drawnTile=extra;addLog(`You Closed Kan ${T.str(kanT)}×4!`,'you');hideAllBtns();if(checkWin(G.hands[1],G.melds[1].length))showBtn('btn-tsumo',true);showBtn('btn-discard',true);renderAll();}
+function findKanTile(hand){const cnt={};for(const t of hand)cnt[t]=(cnt[t]||0)+1;for(const[t,c]of Object.entries(cnt))if(c===4)return parseInt(t);return null;}
+
+function endGame(type,winner){if(!G||G.gameOver)return;G.gameOver=true;G.phase='end';clearTimers();hideAllBtns();if(winner>=0){G.scores[winner]++;updateScoreBar();}renderAll();const title=document.getElementById('result-title');const desc=document.getElementById('result-desc');const handRow=document.getElementById('winning-hand-row');handRow.innerHTML='';if(type==='draw'){title.textContent='🤝 Draw';desc.textContent='The wall ran out. No one wins.';addLog('🤝 Draw.','win');}else{const wn=winner===1?'You':PLAYER_NAMES[winner];const tl=type==='tsumo'?'Tsumo':'Ron';title.textContent=winner===1?`🎉 ${tl}! You Win!`:`${wn} Wins by ${tl}`;desc.textContent=winner===1?`You won by ${tl}!`:`${wn} won by ${tl}.`;addLog(`🏆 ${tl}! ${wn} wins!`,'win');const hand=[...G.hands[winner]];if(type==='ron'&&G.lastDiscard!==null&&!hand.includes(G.lastDiscard))hand.push(G.lastDiscard);for(const t of hand)handRow.appendChild(makeTileEl(t,false,false));for(const meld of G.melds[winner]){const div=document.createElement('span');div.className='hand-divider';div.textContent='|';handRow.appendChild(div);for(const t of meld)handRow.appendChild(makeTileEl(t,false,false));}}document.getElementById('result-overlay').classList.add('show');}
+
+function makeTileEl(tile,isBack,isSelected,isDrawn,onClick,extra){const d=document.createElement('div');d.className='tile';if(isBack){d.classList.add('back');return d;}d.classList.add(T.cls(tile));if(isSelected)d.classList.add('selected');if(isDrawn)d.classList.add('just-drawn');if(extra)d.classList.add(extra);if(onClick){d.classList.add('clickable');d.onclick=onClick;}const n=document.createElement('div');n.className='tn';n.textContent=T.label(tile);d.appendChild(n);const s=T.sub(tile);if(s){const se=document.createElement('div');se.className='ts';se.textContent=s;d.appendChild(se);}return d;}
+
+function renderHand(p){const id=p===1?'hand-player':'hand-'+PLAYER_POS[p];const el=document.getElementById(id);if(!el)return;el.innerHTML='';const hand=G.hands[p];const isPlayer=(p===1);hand.forEach((tile,idx)=>{const isBack=!isPlayer;const isSel=isPlayer&&selectedIdx===idx;const isDrawn=isPlayer&&G.drawnTile===tile&&idx===hand.length-1&&G.phase==='discard';const onClick=isPlayer?()=>selectTile(idx):null;el.appendChild(makeTileEl(tile,isBack,isSel,isDrawn,onClick));});}
+function renderMelds(p){const id=p===1?'melds-player':'melds-'+PLAYER_POS[p];const el=document.getElementById(id);if(!el)return;el.innerHTML='';for(const meld of G.melds[p]){const md=document.createElement('div');md.className='meld';for(const t of meld)md.appendChild(makeTileEl(t,false,false,false,null));el.appendChild(md);}}
+function renderDiscards(p){const dzIds=['dz-east','dz-south','dz-west','dz-north'];const el=document.getElementById(dzIds[p]);if(!el)return;el.innerHTML='';for(const tile of G.discards[p])el.appendChild(makeTileEl(tile,false,false,false,null));}
+function renderAll(){if(!G)return;for(let p=0;p<4;p++){renderHand(p);renderMelds(p);renderDiscards(p);}document.getElementById('wall-count').textContent=`Wall: ${G.deck.length}`;document.getElementById('round-wind-display').textContent=WIND_CHARS[G.roundWind]||'東';document.getElementById('score-mini').innerHTML=`You:${G.scores[1]}<br>E:${G.scores[0]} W:${G.scores[2]}<br>N:${G.scores[3]}`;highlightPlayer(G.cur);}
+function highlightPlayer(p){const posMap={0:'pa-east',1:'pa-player',2:'pa-west',3:'pa-north'};for(const[pi,id]of Object.entries(posMap)){const el=document.getElementById(id);if(el)el.classList.toggle('active-turn',parseInt(pi)===p&&!G?.gameOver);}}
+function updateScoreBar(){if(!G)return;document.getElementById('score-bar').textContent=`You:${G.scores[1]} | E:${G.scores[0]} W:${G.scores[2]} N:${G.scores[3]}`;}
+function showBtn(id,show){const el=document.getElementById(id);if(el)el.style.display=show?'inline-block':'none';}
+function hideAllBtns(){['btn-tsumo','btn-ron','btn-pon','btn-chi','btn-kan','btn-discard','btn-pass'].forEach(id=>showBtn(id,false));}
+function hideOverlay(){document.getElementById('result-overlay').classList.remove('show');}
+function addLog(msg,type){const log=document.getElementById('game-log');if(!log)return;const d=document.createElement('div');d.className='log-entry'+(type?' log-'+type:'');d.textContent=msg;log.appendChild(d);if(log.children.length>80)log.removeChild(log.children[0]);log.scrollTop=log.scrollHeight;}
+function switchTab(tab){document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick').includes(tab)));document.querySelectorAll('.tab-content').forEach(c=>c.classList.toggle('active',c.id==='tab-'+tab));}
+
+// ============================================================
+// INTERACTIVE TUTORIAL ENGINE
+// ============================================================
+let tutState={lesson:0,step:0};
+const lessonsDone=new Set();
+
+function mkTile(val,extra){
+  const d=document.createElement('div');
+  d.className='tile '+T.cls(val)+(extra?' '+extra:'');
+  const n=document.createElement('div');n.className='tn';n.textContent=T.label(val);d.appendChild(n);
+  const s=T.sub(val);if(s){const se=document.createElement('div');se.className='ts';se.textContent=s;d.appendChild(se);}
+  return d;
+}
+function handHtml(vals,hiIdxs){
+  return '<div class="tut-hand">'+vals.map((v,i)=>mkTile(v,hiIdxs&&hiIdxs.includes(i)?'tut-highlight':'').outerHTML).join('')+'</div>';
+}
+function meldHtml(vals){
+  return '<div class="tut-meld">'+vals.map(v=>mkTile(v).outerHTML).join('')+'</div>';
+}
+
+const LESSONS=[
+{icon:'🀄',title:'What is Mahjong?',sub:'The ancient game of skill and pattern',steps:[
+  {explain:`<strong>Mahjong</strong> is a tile-based game for 4 players. Your goal: be the first to complete a <em>winning hand</em> of 14 tiles.`,
+   arena:null,
+   prompt:`Think of it like Rummy — but with beautiful tiles. Click <strong>Next →</strong> to continue.`,btns:['next']},
+  {explain:`Each player starts with <strong>13 tiles</strong>. On your turn you draw one tile and discard one — building toward a winning hand.`,
+   arena:()=>`<div class="tut-arena-label">A sample 13-tile hand</div>`+handHtml([1,2,3,11,12,13,21,22,23,31,31,42,42]),
+   prompt:`Only you see your own tiles. Your goal is to form the best 14-tile hand.`,btns:['next']},
+  {explain:`A winning hand = <strong>4 melds</strong> of 3 tiles each + <strong>1 pair</strong>. That's 4×3+2 = 14 tiles.`,
+   arena:()=>handHtml([1,2,3,11,12,13,21,22,23,42,42,42,31,31]),
+   prompt:`This 14-tile hand has: 3 sequences + 1 triplet + 1 pair. That's a winning hand! Press <strong>Next →</strong>.`,btns:['next']},
+]},
+{icon:'🧱',title:'The 3 Suits',sub:'Man, Pin, and Sou',steps:[
+  {explain:`Suit tiles are the most common. There are <strong>3 suits</strong>, numbered 1–9, with 4 copies of each tile (108 total).`,
+   arena:()=>`<div class="tut-arena-label">Man (Characters 萬) — red</div>${handHtml([1,2,3,4,5,6,7,8,9])}<div class="tut-arena-label" style="margin-top:6px">Pin (Circles 筒) — blue</div>${handHtml([11,12,13,14,15,16,17,18,19])}<div class="tut-arena-label" style="margin-top:6px">Sou (Bamboo 索) — green</div>${handHtml([21,22,23,24,25,26,27,28,29])}`,
+   prompt:`Each suit has numbers 1–9. Tiles from different suits cannot form sequences together.`,btns:['next']},
+  {explain:`<strong>Honor tiles</strong> — Winds and Dragons — cannot form sequences. They only make triplets or quads.`,
+   arena:()=>`<div class="tut-arena-label">Wind tiles (4 copies each)</div>${handHtml([31,32,33,34])}<div class="tut-arena-label" style="margin-top:6px">Dragon tiles (4 copies each)</div>${handHtml([41,42,43])}`,
+   prompt:`東南西北 = East South West North winds. 白發中 = Haku (White), Hatsu (Green), Chun (Red) dragons.`,btns:['next']},
+]},
+{icon:'✋',title:'Reading Your Hand',sub:'Finding connections between tiles',steps:[
+  {explain:`<strong>Connected tiles</strong> can form a meld with one more tile. Learn to spot connections — they're the heart of strategy.`,
+   arena:()=>`<div class="tut-arena-label">Spot the connections!</div>`+handHtml([3,4,8,8,11,13,32,32,32],[0,1,2,3,4,5,6,7,8]),
+   prompt:`3+4 Man connect (need 2 or 5). Two 8-Man = pair. 1+3 Pin connect (need 2). East Wind ×3 = ready triplet!`,btns:['next']},
+  {explain:`<strong>Isolated tiles</strong> — those that can't connect — are discarded first. Middle tiles (4–6) connect more ways than edge tiles (1–2, 8–9).`,
+   arena:()=>`<div class="tut-arena-label">Which tile should you discard?</div>`+handHtml([1,2,5,5,21,22,31,42,42],[6]),
+   prompt:`The highlighted East Wind (31) is isolated — no pair, no neighbor. Discard it first!`,btns:['next']},
+  {explain:`Practice: click the tile you'd discard first from this hand.`,
+   arena:()=>{
+     const hand=[3,4,12,12,12,21,22,23,31,43];
+     return '<div class="tut-label-sm">Click the tile to discard first:</div><div class="tut-hand" id="tut-h-2">'+
+       hand.map((v,i)=>`<div class="tile ${T.cls(v)} clickable" onclick="t2Click(${i})" style="cursor:pointer"><div class="tn">${T.label(v)}</div>${T.sub(v)?`<div class="ts">${T.sub(v)}</div>`:''}</div>`).join('')+
+       '</div><div id="t2-res" style="margin-top:6px"></div>';
+   },
+   prompt:`Hint: the last two tiles are isolated honor tiles — no connections!`,btns:['next']},
+]},
+{icon:'🔗',title:'Chi — Sequence',sub:'Three consecutive tiles of the same suit',steps:[
+  {explain:`A <strong>Chi (吃)</strong> is three consecutive tiles of the <em>same suit</em>. Honor tiles cannot form sequences.`,
+   arena:()=>`<div class="tut-arena-label">Valid sequences:</div><div class="tut-meld-row">${meldHtml([1,2,3])}${meldHtml([5,6,7])}${meldHtml([17,18,19])}${meldHtml([21,22,23])}</div><div class="tut-arena-label" style="margin-top:8px">Invalid (mixed suits or honors):</div><div class="tut-meld-row">${meldHtml([9,11,12])}${meldHtml([31,32,33])}</div>`,
+   prompt:`The first invalid example mixes Man and Pin. The second uses wind tiles — can't sequence!`,btns:['next']},
+  {explain:`You can only Chi from the <strong>player to your left</strong>. You claim their discard and use 2 tiles from your hand to complete the sequence.`,
+   arena:()=>`<div class="tut-arena-label">Your hand:</div>${handHtml([5,6,21,22,23,31,31],[0,1])}<div class="tut-arena-label" style="margin-top:6px">Left player discarded:</div><div class="tut-hand">${mkTile(7,'tut-highlight').outerHTML}</div><div class="tut-btn-row"><button class="tut-btn blue" onclick="tutChi()">Chi! Take the 7-Man</button></div><div id="t-chi-r" style="margin-top:6px"></div>`,
+   prompt:`Your hand has 5-Man and 6-Man (highlighted). Left player discards 7-Man. Click Chi!`,btns:['next']},
+  {explain:`After Chi, the claimed meld is <strong>open</strong> (visible to all), and you must discard one tile from your remaining hand.`,
+   arena:()=>`<div class="tut-arena-label">After Chi — open meld + remaining hand:</div><div class="tut-meld-row">${meldHtml([5,6,7])}</div><div class="tut-arena-label" style="margin-top:6px">Remaining hand:</div>${handHtml([21,22,23,31,31])}`,
+   prompt:`The 5-6-7 Man meld is now open. You'd keep the Bamboo sequence and East pair. Press <strong>Next →</strong>.`,btns:['next']},
+]},
+{icon:'🔺',title:'Pon — Triplet',sub:'Three identical tiles',steps:[
+  {explain:`A <strong>Pon (碰)</strong> is three identical tiles. Unlike Chi, you can Pon from <em>any</em> player's discard.`,
+   arena:()=>`<div class="tut-arena-label">Valid triplets:</div><div class="tut-meld-row">${meldHtml([5,5,5])}${meldHtml([31,31,31])}${meldHtml([42,42,42])}${meldHtml([17,17,17])}</div>`,
+   prompt:`Any tile can form a Pon — suit tiles, winds, dragons. You hold 2 copies and claim the 3rd. Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`Practice Pon! You have two East Winds. An opponent discards one — claim it!`,
+   arena:()=>`<div class="tut-arena-label">Your hand:</div>${handHtml([1,2,3,11,12,13,31,31],[6,7])}<div class="tut-arena-label" style="margin-top:6px">Opponent discarded:</div><div class="tut-hand">${mkTile(31,'tut-highlight').outerHTML}</div><div class="tut-btn-row"><button class="tut-btn purple" onclick="tutPon()">Pon! Claim East Wind</button><button class="tut-btn gray" onclick="tutPonP()">Pass</button></div><div id="t-pon-r" style="margin-top:6px"></div>`,
+   prompt:`You hold two East Winds (highlighted). Click Pon to claim the third!`,btns:['next']},
+]},
+{icon:'🔷',title:'Kan — Quad',sub:'All four copies of a tile',steps:[
+  {explain:`A <strong>Kan (槓)</strong> is all four copies of one tile. Declaring Kan earns you a bonus draw from the wall!`,
+   arena:()=>`<div class="tut-arena-label">A Kan:</div><div class="tut-meld-row">${meldHtml([43,43,43,43])}${meldHtml([5,5,5,5])}</div>`,
+   prompt:`Kan gives you an extra tile draw. A great opportunity to win faster! Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`<strong>Closed Kan</strong>: all 4 in your own hand (stays semi-secret). <strong>Open Kan</strong>: claim opponent's discard, or upgrade a Pon with the 4th tile.`,
+   arena:()=>`<div class="tut-arena-label">After declaring Closed Kan, you draw a bonus tile:</div><div class="tut-hand">${mkTile(23,'tut-highlight').outerHTML}</div>`,
+   prompt:`After Kan, draw from the end of the wall. This bonus draw might complete your hand (Tsumo!). Press <strong>Next →</strong>.`,btns:['next']},
+]},
+{icon:'🏗',title:'Complete Hand',sub:'4 melds + 1 pair = 14 tiles',steps:[
+  {explain:`Standard winning hand: <strong>4 melds</strong> (any combo of Chi/Pon/Kan) + <strong>1 pair</strong> = 14 tiles. No partial melds allowed.`,
+   arena:()=>`<div class="tut-arena-label">Complete winning hand:</div>${handHtml([1,2,3,11,12,13,21,22,23,42,42,42,31,31])}`,
+   prompt:`Three Chi sequences + one Pon triplet + one East pair = WIN! Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`Practice: this hand is one tile away from winning. Which tile completes it?`,
+   arena:()=>`<div class="tut-arena-label">Missing one tile to win — which tile?</div>${handHtml([2,3,4,11,11,11,21,22,23,31,31,31,9])}<div class="tut-btn-row" style="margin-top:8px"><button class="tut-btn gold" onclick="tHandG(9)">9-Man 九萬</button><button class="tut-btn gray" onclick="tHandG(5)">5-Sou 五索</button><button class="tut-btn gray" onclick="tHandG(11)">1-Pin 一筒</button></div><div id="t-hand-r" style="margin-top:6px"></div>`,
+   prompt:`Look: 2-3-4 Man ✓, Pin triplet ✓, 1-2-3 Sou ✓, East triplet ✓ ... what does the single 9-Man need?`,btns:['next']},
+]},
+{icon:'🏆',title:'Ron & Tsumo',sub:'Two ways to declare victory',steps:[
+  {explain:`<strong>Tsumo (自摸)</strong> — you draw the winning tile yourself. Declare immediately before discarding. Usually worth more points.`,
+   arena:()=>`<div class="tut-arena-label">You drew from the wall:</div><div class="tut-hand">${mkTile(9,'tut-highlight').outerHTML}</div><div class="tut-arena-label" style="margin-top:6px">Your completed 14-tile hand:</div>${handHtml([1,2,3,11,12,13,21,22,23,31,31,31,9])}<div class="tut-btn-row" style="margin-top:8px"><button class="tut-btn green" onclick="tutTsumo()">Tsumo! 自摸 🎉</button></div><div id="t-tsumo-r"></div>`,
+   prompt:`Your hand was waiting for 9-Man. You drew it! Click Tsumo to win.`,btns:['next']},
+  {explain:`<strong>Ron (榮和)</strong> — an opponent discards your winning tile. Declare Ron to claim the win!`,
+   arena:()=>`<div class="tut-arena-label">Your 13-tile hand (waiting for 9-Man):</div>${handHtml([1,2,3,11,12,13,21,22,23,31,31,31,9])}<div class="tut-arena-label" style="margin-top:6px">Opponent discards:</div><div class="tut-hand">${mkTile(9,'tut-highlight').outerHTML}</div><div class="tut-btn-row" style="margin-top:8px"><button class="tut-btn red" onclick="tutRon()">Ron! 榮和</button><button class="tut-btn gray" onclick="tutRonP()">Pass</button></div><div id="t-ron-r"></div>`,
+   prompt:`Waiting for 9-Man. Opponent discards it. Click Ron!`,btns:['next']},
+]},
+{icon:'♟',title:'Seven Pairs',sub:'An alternative winning hand',steps:[
+  {explain:`<strong>Seven Pairs (七対子)</strong> — a special hand of seven <em>different</em> pairs. No melds needed, but your hand must be completely closed (no Pon or Chi).`,
+   arena:()=>`<div class="tut-arena-label">Valid Seven Pairs hand:</div>${handHtml([1,1,5,5,11,11,19,19,21,21,31,31,42,42])}`,
+   prompt:`All 7 pairs must be different tiles — you can't have two pairs of the same tile. Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`Seven Pairs is great when you keep drawing pairs but can't form sequences. Discard isolated tiles and collect pairs!`,
+   arena:()=>`<div class="tut-arena-label">Work toward 7 Pairs — discard the singles:</div>${handHtml([2,2,7,7,13,13,22,22,31,31,43,43,9,5],[12,13])}`,
+   prompt:`6 pairs + 2 singles (highlighted). Discard the singles — you'll be one pair from winning! Press <strong>Next →</strong>.`,btns:['next']},
+]},
+{icon:'🗑',title:'What to Discard',sub:'The most important decision',steps:[
+  {explain:`Discarding well is the key skill. The hierarchy: discard tiles that <em>help opponents</em> least while <em>helping you</em> most.`,
+   arena:()=>`<div style="font-size:12px;color:#8a9a7a;line-height:2.2;">🔴 Isolated honor tiles (no pair) — discard first<br>🟠 Terminals (1s, 9s) with no connection<br>🟡 Middle tiles (4–6) only if truly isolated<br>🟢 Keep: pairs, connected tiles, complete melds</div>`,
+   prompt:`Middle tiles (4,5,6) are most flexible — they connect to more neighbors. Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`Practice: click the best tile to discard.`,
+   arena:()=>`<div class="tut-label-sm">Click the best discard:</div><div class="tut-hand" id="tut-disc-h">${[3,4,5,11,12,21,22,23,31,31,33,42].map((v,i)=>`<div class="tile ${T.cls(v)} clickable" onclick="tDiscClick(${v},${i})" style="cursor:pointer"><div class="tn">${T.label(v)}</div>${T.sub(v)?`<div class="ts">${T.sub(v)}</div>`:''}</div>`).join('')}</div><div id="t-disc-r" style="margin-top:8px"></div>`,
+   prompt:`Hint: look for a tile that has no pair and no connection to its neighbors.`,btns:['next']},
+]},
+{icon:'⚠',title:'Safe vs Dangerous',sub:'Avoid giving opponents their winning tile',steps:[
+  {explain:`<strong>"Dealing in"</strong> means discarding the tile that lets an opponent Ron you. Avoid it by reading the discards!`,
+   arena:()=>`<div style="font-size:12px;color:#8a9a7a;line-height:2.2;">✅ SAFE: tiles seen 3–4 times in discards<br>✅ SAFE: tiles opponents discarded themselves<br>✅ SAFE: terminal tiles (1, 9) late in game<br>❌ DANGEROUS: 4–5–6 tiles when opponents have open melds<br>❌ DANGEROUS: tiles nobody has discarded yet</div>`,
+   prompt:`Only 4 copies of each tile exist. If you've seen 3 in discards, the 4th is almost certainly safe. Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`<strong>Read opponents:</strong> what they <em>aren't</em> discarding is what they want. If East avoids discarding Bamboo, don't discard Bamboo!`,
+   arena:()=>`<div class="tut-arena-label">East opponent's discards:</div><div class="tut-discard-area">${[1,9,31,32,33,34].map(v=>mkTile(v).outerHTML).join('')}</div><div style="margin-top:10px;font-size:12px;color:#c8d898;">East discarded: terminals, all 4 winds.<br>→ East is building in <strong>Pin or Sou</strong>. Avoid those!</div>`,
+   prompt:`Experienced players read discards like a book. Notice what's missing! Press <strong>Next →</strong>.`,btns:['next']},
+]},
+{icon:'🎯',title:'Tenpai & Waiting',sub:'One tile from winning',steps:[
+  {explain:`<strong>Tenpai (聴牌)</strong> means your hand is exactly one tile away from winning. The tile(s) you need are your <em>winning tiles</em>.`,
+   arena:()=>`<div class="tut-arena-label">Tenpai — waiting for one tile:</div>${handHtml([1,2,3,11,12,13,21,22,23,31,31,31,8])}<div style="margin-top:8px;font-size:12px;color:#c8d898;">Waiting for: <strong>8-Man</strong> (pair)</div>`,
+   prompt:`All 4 melds are ready — just needs one more 8-Man to complete the pair. This is Tenpai! Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`<strong>Multi-tile waits</strong> double (or more) your winning chances. Aim for waits on 2+ different tiles!`,
+   arena:()=>`<div class="tut-arena-label">Two-sided wait — waiting for 2 tiles:</div>${handHtml([1,2,3,11,12,13,21,22,23,31,31,7,8])}<div style="margin-top:8px;font-size:12px;color:#c8d898;">Waiting for: <strong>6-Man OR 9-Man</strong><br>(7-8 pair/sequence needs 6 or 9)</div>`,
+   prompt:`Double the winning tiles = roughly double the speed of winning. Always aim for multi-tile waits! Press <strong>Next →</strong>.`,btns:['next']},
+  {explain:`🎉 Tutorial complete! You've learned everything you need to play. Head to the Play tab and start!`,
+   arena:()=>`<div style="text-align:center;padding:16px;font-size:28px">🀄🎉🏆</div><div style="text-align:center;color:#8a9a7a;font-size:13px;line-height:1.9">Tiles • Chi • Pon • Kan<br>Ron • Tsumo • Seven Pairs<br>Discarding • Reading • Tenpai<br><br><strong style="color:var(--gold)">Good luck at the table! 🀄</strong></div>`,
+   prompt:`Click <strong>🎮 Play</strong> above to start a real game. Begin on Easy and work your way up!`,btns:['play']},
+]},
+];
+
+function showLesson(idx){
+  tutState={lesson:idx,step:0};
+  document.querySelectorAll('.lesson-item').forEach((el,i)=>el.classList.toggle('active',i===idx));
+  renderStep();
+}
+
+function renderStep(){
+  const L=LESSONS[tutState.lesson];
+  const S=L.steps[tutState.step];
+  const main=document.getElementById('tut-main');
+
+  const dots='<div class="tut-progress">'+L.steps.map((_,i)=>`<div class="tut-step-dot ${i<tutState.step?'done':i===tutState.step?'active':''}"></div>`).join('')+'</div>';
+  const arenaContent=S.arena?S.arena():'';
+  const arena=arenaContent?`<div class="tut-arena">${arenaContent}</div>`:'';
+  const btns='<div class="tut-btn-row">'+(tutState.step>0?`<button class="tut-btn gray" onclick="tutBack()">← Back</button>`:'')+
+    (S.btns.includes('next')?`<button class="tut-btn gold" onclick="tutNext()">Next →</button>`:'')+
+    (S.btns.includes('play')?`<button class="tut-btn green" onclick="switchTab('game')">🎮 Go Play!</button>`:'')+
+    '</div>';
+
+  main.innerHTML=`<div class="lesson-view active">
+    <div class="lesson-header"><div class="lesson-icon">${L.icon}</div><div><div class="lesson-title">${L.title}</div><div class="lesson-sub">${L.sub}</div></div></div>
+    ${dots}
+    <div class="lesson-body">${S.explain}</div>
+    ${arena}
+    <div class="tut-prompt" id="tut-prompt">${S.prompt}</div>
+    ${btns}
+  </div>`;
+}
+
+function tutNext(){
+  const L=LESSONS[tutState.lesson];
+  if(tutState.step<L.steps.length-1){tutState.step++;renderStep();}
+  else{lessonsDone.add(tutState.lesson);document.querySelectorAll('.lesson-item')[tutState.lesson].classList.add('done');if(tutState.lesson<LESSONS.length-1)showLesson(tutState.lesson+1);}
+}
+function tutBack(){if(tutState.step>0){tutState.step--;renderStep();}}
+
+// Tutorial interactives
+function t2Click(idx){
+  const p=document.getElementById('tut-prompt');
+  if(!p)return;
+  if(idx===8||idx===9){p.innerHTML='✅ Correct! That honor tile is isolated — no pair, no connection. Discard it first! Press <strong>Next →</strong>.';p.className='tut-prompt success';}
+  else{p.innerHTML='💡 That tile connects to others — keep it! Look for the isolated honor tiles at the end of the hand.';p.className='tut-prompt hint';}
+}
+function tutChi(){const r=document.getElementById('t-chi-r');if(r)r.innerHTML='<div class="tut-prompt success">✅ Chi! The 5-6-7 Man is now your open meld. Now discard one tile from your remaining hand.</div>';}
+function tutPon(){const r=document.getElementById('t-pon-r');if(r)r.innerHTML='<div class="tut-prompt success">✅ Pon! East Wind triplet is now your open meld. Discard one tile to continue.</div>';}
+function tutPonP(){const r=document.getElementById('t-pon-r');if(r)r.innerHTML='<div class="tut-prompt hint">💡 You passed! Sometimes that\'s right, but here Pon was a great move. Try clicking Pon!</div>';}
+function tHandG(tile){const r=document.getElementById('t-hand-r');if(!r)return;if(tile===9)r.innerHTML='<div class="tut-prompt success">✅ Correct! 9-Man completes the pair. Press <strong>Next →</strong>!</div>';else r.innerHTML='<div class="tut-prompt hint">💡 Not quite — the single 9-Man needs another 9-Man to form a pair. Try 9-Man!</div>';}
+function tutTsumo(){const r=document.getElementById('t-tsumo-r');if(r)r.innerHTML='<div class="tut-prompt success">🎉 Tsumo! You win by self-draw! In the real game, a green Tsumo button appears whenever you draw your winning tile.</div>';}
+function tutRon(){const r=document.getElementById('t-ron-r');if(r)r.innerHTML='<div class="tut-prompt success">🎉 Ron! You win! The player who discarded pays. In the real game, a red Ron button appears when an opponent discards your winning tile.</div>';}
+function tutRonP(){const r=document.getElementById('t-ron-r');if(r)r.innerHTML='<div class="tut-prompt hint">💡 You passed a win! In a real game you can always decline, but why would you? Try Ron!</div>';}
+function tDiscClick(val,idx){
+  const r=document.getElementById('t-disc-r');if(!r)return;
+  // hand=[3,4,5,11,12,21,22,23,31,31,33,42], idx 11 = 42 (Hatsu dragon, isolated)
+  if(idx===11)r.innerHTML='<div class="tut-prompt success">✅ The Green Dragon (發) is isolated — no pair, no connections. Perfect first discard!</div>';
+  else if(idx===10)r.innerHTML='<div class="tut-prompt hint">💡 West Wind (33) is also isolated — good thinking! But 42 (Green Dragon) at position 11 is equally good. Both work!</div>';
+  else r.innerHTML='<div class="tut-prompt hint">💡 That tile is part of a sequence or pair — keep it. Look for an isolated honor tile with no connections.</div>';
+}
+
+showLesson(0);
+</script>
+</body>
+</html>
